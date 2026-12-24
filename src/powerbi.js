@@ -288,7 +288,14 @@ export class PowerBIClient {
       if (body.status === "Succeeded") {
         const resultUrl = operationId ? `/operations/${operationId}/result` : null;
         if (resultUrl) {
-          return this.fabricFetch(resultUrl, { method: "GET", timeoutMs: 15_000 });
+          try {
+            return await this.fabricFetch(resultUrl, { method: "GET", timeoutMs: 15_000 });
+          } catch (err) {
+            if (err.statusCode === 400 && err.message.includes("OperationHasNoResult")) {
+              return body;
+            }
+            throw err;
+          }
         }
         return body;
       }
