@@ -186,6 +186,58 @@
 说明：
 - Shared 容量下 `notifyOption` 为必填且仅允许传该字段。
 
+### `get_refresh_history`
+
+查询指定 dataset 的刷新历史记录与失败详情。
+
+接口：`GET /groups/{groupId}/datasets/{datasetId}/refreshes`
+
+输入：
+
+```json
+{
+  "workspace_id": "uuid",
+  "dataset_id": "uuid",
+  "top": 10
+}
+```
+
+### `get_semantic_model`
+
+获取指定 Fabric semantic model 的属性。
+
+输入：
+
+```json
+{
+  "workspace_id": "uuid",
+  "semantic_model_id": "uuid"
+}
+```
+
+### `delete_semantic_model`
+
+删除指定的 Fabric semantic model。
+
+输入：
+
+```json
+{
+  "workspace_id": "uuid",
+  "semantic_model_id": "uuid"
+}
+```
+
+### Fabric Report 管理
+
+- `list_reports`：`GET /workspaces/{workspaceId}/reports`（输入：`workspace_id`）
+- `get_report`：`GET /workspaces/{workspaceId}/reports/{reportId}`（输入：`workspace_id`, `report_id`）
+- `get_report_definition`：`POST /workspaces/{workspaceId}/reports/{reportId}/getDefinition`（输入：`workspace_id`, `report_id`, 可选 `format`）
+- `create_report`：`POST /workspaces/{workspaceId}/reports`（输入：`workspace_id`, `display_name`, 可选 `description`/`folder_id`，以及 `definition` 或 `creation_payload` 二选一）
+- `update_report`：`PATCH /workspaces/{workspaceId}/reports/{reportId}`（输入：`workspace_id`, `report_id`, 可选 `display_name`/`description`）
+- `update_report_definition`：`POST /workspaces/{workspaceId}/reports/{reportId}/updateDefinition`（输入：`workspace_id`, `report_id`, `definition`, 可选 `update_metadata`）
+- `delete_report`：`DELETE /workspaces/{workspaceId}/reports/{reportId}`（输入：`workspace_id`, `report_id`）
+
 ### `get_semantic_model_definition`
 
 获取 Fabric semantic model definition。

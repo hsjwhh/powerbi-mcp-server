@@ -185,6 +185,185 @@ const TOOLS = [
     },
   },
   {
+    name: "get_semantic_model",
+    description: "Get properties of a Fabric semantic model.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        semantic_model_id: { type: "string", format: "uuid" },
+      },
+      required: ["workspace_id", "semantic_model_id"],
+    },
+  },
+  {
+    name: "delete_semantic_model",
+    description: "Delete a Fabric semantic model from a workspace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        semantic_model_id: { type: "string", format: "uuid" },
+      },
+      required: ["workspace_id", "semantic_model_id"],
+    },
+  },
+  {
+    name: "list_reports",
+    description: "List Fabric Power BI reports in a workspace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+      },
+      required: ["workspace_id"],
+    },
+  },
+  {
+    name: "get_report",
+    description: "Get properties of a Fabric Power BI report.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        report_id: { type: "string", format: "uuid" },
+      },
+      required: ["workspace_id", "report_id"],
+    },
+  },
+  {
+    name: "get_report_definition",
+    description: "Get a Fabric Power BI report definition (PBIR / report.json parts).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        report_id: { type: "string", format: "uuid" },
+        format: { type: "string", description: "Optional report definition format." },
+      },
+      required: ["workspace_id", "report_id"],
+    },
+  },
+  {
+    name: "create_report",
+    description: "Create a Fabric Power BI report. Supply either definition (PBIR / report.json parts) OR creation_payload (with semanticModelReference to create an empty report connected to an existing semantic model), not both.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        display_name: { type: "string" },
+        description: { type: "string" },
+        folder_id: { type: "string", format: "uuid" },
+        definition: {
+          type: "object",
+          properties: {
+            format: { type: "string" },
+            parts: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  path: { type: "string" },
+                  payload: { type: "string", description: "Base64 encoded content" },
+                  payloadType: { type: "string", enum: ["InlineBase64"], default: "InlineBase64" },
+                },
+                required: ["path", "payload"],
+              },
+            },
+          },
+          required: ["parts"],
+        },
+        creation_payload: {
+          type: "object",
+          properties: {
+            semanticModelReference: {
+              type: "object",
+              properties: {
+                referenceType: { type: "string", enum: ["ById"], default: "ById" },
+                itemId: { type: "string", format: "uuid" },
+                workspaceId: { type: "string", format: "uuid" },
+              },
+              required: ["referenceType", "itemId", "workspaceId"],
+            },
+          },
+          required: ["semanticModelReference"],
+        },
+      },
+      required: ["workspace_id", "display_name"],
+    },
+  },
+  {
+    name: "update_report",
+    description: "Update Fabric Power BI report properties (display name or description).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        report_id: { type: "string", format: "uuid" },
+        display_name: { type: "string" },
+        description: { type: "string" },
+      },
+      required: ["workspace_id", "report_id"],
+    },
+  },
+  {
+    name: "update_report_definition",
+    description: "Override the definition of an existing Fabric Power BI report.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        report_id: { type: "string", format: "uuid" },
+        update_metadata: { type: "boolean", default: false },
+        definition: {
+          type: "object",
+          properties: {
+            format: { type: "string" },
+            parts: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  path: { type: "string" },
+                  payload: { type: "string", description: "Base64 encoded content" },
+                  payloadType: { type: "string", enum: ["InlineBase64"], default: "InlineBase64" },
+                },
+                required: ["path", "payload"],
+              },
+            },
+          },
+          required: ["parts"],
+        },
+      },
+      required: ["workspace_id", "report_id", "definition"],
+    },
+  },
+  {
+    name: "delete_report",
+    description: "Delete a Fabric Power BI report from a workspace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        report_id: { type: "string", format: "uuid" },
+      },
+      required: ["workspace_id", "report_id"],
+    },
+  },
+  {
+    name: "get_refresh_history",
+    description: "Get refresh history for a dataset in a workspace. Returns recent refresh entries and error details.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        dataset_id: { type: "string", format: "uuid" },
+        top: { type: "integer", minimum: 1, description: "Optional max number of history entries (default 60)." },
+      },
+      required: ["workspace_id", "dataset_id"],
+    },
+  },
+  {
     name: "list_item_connections",
     description: "List data connections bound to a Fabric item (e.g. a semantic model). Useful for inspecting connectionDetails before calling bind_semantic_model_connection.",
     inputSchema: {
@@ -430,6 +609,93 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         });
 
         return { content: [{ type: "text", text: JSON.stringify(created, null, 2) }] };
+      }
+
+      case "get_semantic_model": {
+        const { workspace_id, semantic_model_id } = args;
+        const data = await client.getSemanticModel(workspace_id, semantic_model_id);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "delete_semantic_model": {
+        const { workspace_id, semantic_model_id } = args;
+        const data = await client.deleteSemanticModel(workspace_id, semantic_model_id);
+        return { content: [{ type: "text", text: JSON.stringify({ status: "deleted", data }, null, 2) }] };
+      }
+
+      case "list_reports": {
+        const { workspace_id } = args;
+        const data = await client.listReports(workspace_id);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "get_report": {
+        const { workspace_id, report_id } = args;
+        const data = await client.getReport(workspace_id, report_id);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "get_report_definition": {
+        const { workspace_id, report_id, format } = args;
+        const data = await client.getReportDefinition(workspace_id, report_id, format);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "create_report": {
+        const { workspace_id, display_name, description, folder_id, definition, creation_payload } = args;
+        if (definition && creation_payload) {
+          throw new McpError(
+            ErrorCode.InvalidParams,
+            "Provide either definition or creation_payload, not both."
+          );
+        }
+        if (!definition && !creation_payload) {
+          throw new McpError(
+            ErrorCode.InvalidParams,
+            "Either definition or creation_payload is required."
+          );
+        }
+        const body = { displayName: display_name };
+        if (description !== undefined) body.description = description;
+        if (folder_id !== undefined) body.folderId = folder_id;
+        if (definition) body.definition = definition;
+        if (creation_payload) body.creationPayload = creation_payload;
+
+        const data = await client.createReport(workspace_id, body);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "update_report": {
+        const { workspace_id, report_id, display_name, description } = args;
+        const body = {};
+        if (display_name !== undefined) body.displayName = display_name;
+        if (description !== undefined) body.description = description;
+
+        const data = await client.updateReport(workspace_id, report_id, body);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "update_report_definition": {
+        const { workspace_id, report_id, update_metadata, definition } = args;
+        const data = await client.updateReportDefinition(
+          workspace_id,
+          report_id,
+          { definition },
+          update_metadata
+        );
+        return { content: [{ type: "text", text: JSON.stringify({ status: "ok", data }, null, 2) }] };
+      }
+
+      case "delete_report": {
+        const { workspace_id, report_id } = args;
+        const data = await client.deleteReport(workspace_id, report_id);
+        return { content: [{ type: "text", text: JSON.stringify({ status: "deleted", data }, null, 2) }] };
+      }
+
+      case "get_refresh_history": {
+        const { workspace_id, dataset_id, top } = args;
+        const data = await client.getRefreshHistory(workspace_id, dataset_id, top);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
       }
 
       case "list_item_connections": {

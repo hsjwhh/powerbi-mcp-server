@@ -414,6 +414,12 @@ export class PowerBIClient {
     };
   }
 
+  async getRefreshHistory(groupId, datasetId, top) {
+    const suffix =
+      typeof top === "number" ? `?$top=${encodeURIComponent(String(top))}` : "";
+    return this.apiFetch(`/groups/${groupId}/datasets/${datasetId}/refreshes${suffix}`);
+  }
+
   async refreshDataset(groupId, datasetId, options = {}) {
     const body = {
       notifyOption: options.notifyOption || "NoNotification"
@@ -457,6 +463,75 @@ export class PowerBIClient {
         body
       }
     );
+  }
+
+  async deleteSemanticModel(workspaceId, semanticModelId) {
+    return this.fabricFetch(`/workspaces/${workspaceId}/semanticModels/${semanticModelId}`, {
+      method: "DELETE"
+    });
+  }
+
+  async listReports(workspaceId) {
+    const items = [];
+    let next = `/workspaces/${workspaceId}/reports`;
+
+    while (next) {
+      const data = await this.fabricFetch(next);
+      if (Array.isArray(data?.value)) {
+        items.push(...data.value);
+      }
+      next = data?.continuationUri || null;
+    }
+
+    return items;
+  }
+
+  async getReport(workspaceId, reportId) {
+    return this.fabricFetch(`/workspaces/${workspaceId}/reports/${reportId}`);
+  }
+
+  async getReportDefinition(workspaceId, reportId, format) {
+    const suffix = format ? `?format=${encodeURIComponent(format)}` : "";
+    return this.fabricFetch(
+      `/workspaces/${workspaceId}/reports/${reportId}/getDefinition${suffix}`,
+      {
+        method: "POST"
+      }
+    );
+  }
+
+  async createReport(workspaceId, body) {
+    return this.fabricFetch(`/workspaces/${workspaceId}/reports`, {
+      method: "POST",
+      body
+    });
+  }
+
+  async updateReport(workspaceId, reportId, body) {
+    return this.fabricFetch(`/workspaces/${workspaceId}/reports/${reportId}`, {
+      method: "PATCH",
+      body
+    });
+  }
+
+  async updateReportDefinition(workspaceId, reportId, body, updateMetadata) {
+    const suffix =
+      typeof updateMetadata === "boolean"
+        ? `?updateMetadata=${encodeURIComponent(String(updateMetadata))}`
+        : "";
+    return this.fabricFetch(
+      `/workspaces/${workspaceId}/reports/${reportId}/updateDefinition${suffix}`,
+      {
+        method: "POST",
+        body
+      }
+    );
+  }
+
+  async deleteReport(workspaceId, reportId) {
+    return this.fabricFetch(`/workspaces/${workspaceId}/reports/${reportId}`, {
+      method: "DELETE"
+    });
   }
 
   async listItemConnections(workspaceId, itemId) {

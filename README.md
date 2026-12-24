@@ -18,6 +18,8 @@
 - `list_datasets`: 列出工作区的数据集（可选 workspace_id）
 - `list_workspaces`: 列出当前服务主体可访问的工作区
 - `list_semantic_models`: 列出 Fabric semantic model
+- `get_semantic_model`: 获取 Fabric semantic model 属性
+- `delete_semantic_model`: 删除 Fabric semantic model
 - `get_dataset_metadata`: 获取数据集元数据（表/列/度量值）
 - `describe_dataset`: 返回适合自然语言转 DAX 的紧凑 schema 摘要
 - `get_semantic_model_definition`: 获取 Fabric semantic model definition
@@ -25,10 +27,18 @@
 - `update_semantic_model`: 更新 Fabric semantic model 属性（名称/描述）
 - `update_semantic_model_definition`: 更新 Fabric semantic model definition
 - `clone_semantic_model_to_new`: 基于现有 semantic model definition 克隆出一个新模型
+- `list_reports`: 列出工作区中的 Fabric Power BI 报表
+- `get_report`: 获取报表属性
+- `get_report_definition`: 获取报表 PBIR / `report.json` 定义
+- `create_report`: 创建报表（支持 `definition` 或 `creation_payload` 绑定语义模型）
+- `update_report`: 更新报表属性（名称/描述）
+- `update_report_definition`: 更新报表定义
+- `delete_report`: 删除报表
 - `list_item_connections`: 列出 Fabric item（如 semantic model）当前绑定的数据连接
 - `bind_semantic_model_connection`: 将 semantic model 数据源引用绑定或解绑到 Fabric 数据连接
 - `execute_dax_query`: 执行 DAX 查询
 - `refresh_dataset`: 触发数据集刷新
+- `get_refresh_history`: 查询数据集刷新历史记录与错误信息
 - `export_data`: 执行 DAX 并返回 CSV
 - `scan_workspace_metadata`: 通过 Admin Scanner API 深度扫描工作区元数据
 
