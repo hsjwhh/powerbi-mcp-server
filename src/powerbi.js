@@ -55,7 +55,7 @@ export class PowerBIClient {
     this.scope = options.scope || getEnv("POWERBI_SCOPE") || DEFAULT_SCOPE;
     this.fabricScope =
       options.fabricScope || getEnv("FABRIC_SCOPE") || DEFAULT_FABRIC_SCOPE;
-    this.userAgent = options.userAgent || "mcp-powerbi/0.1.1";
+    this.userAgent = options.userAgent || "mcp-powerbi/0.1.2";
     
     this._tokenCache = new Map();
   }
@@ -455,6 +455,31 @@ export class PowerBIClient {
       {
         method: "POST",
         body
+      }
+    );
+  }
+
+  async listItemConnections(workspaceId, itemId) {
+    const items = [];
+    let next = `/workspaces/${workspaceId}/items/${itemId}/connections`;
+
+    while (next) {
+      const data = await this.fabricFetch(next);
+      if (Array.isArray(data?.value)) {
+        items.push(...data.value);
+      }
+      next = data?.continuationUri || null;
+    }
+
+    return items;
+  }
+
+  async bindSemanticModelConnection(workspaceId, semanticModelId, connectionBinding) {
+    return this.fabricFetch(
+      `/workspaces/${workspaceId}/semanticModels/${semanticModelId}/bindConnection`,
+      {
+        method: "POST",
+        body: { connectionBinding }
       }
     );
   }

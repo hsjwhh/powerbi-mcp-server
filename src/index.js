@@ -185,16 +185,49 @@ const TOOLS = [
     },
   },
   {
+    name: "list_item_connections",
+    description: "List data connections bound to a Fabric item (e.g. a semantic model). Useful for inspecting connectionDetails before calling bind_semantic_model_connection.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace_id: { type: "string", format: "uuid" },
+        item_id: { type: "string", format: "uuid" }
+      },
+      required: ["workspace_id", "item_id"]
+    }
+  },
+  {
     name: "bind_semantic_model_connection",
-    description: "Bind a semantic model to a data connection. Required for cross-workspace clones. Path based on Fabric items connection pattern.",
+    description: "Bind or unbind a semantic model data source reference to a Fabric data connection (POST /workspaces/{workspaceId}/semanticModels/{semanticModelId}/bindConnection). Set connectivity_type to 'None' to unbind.",
     inputSchema: {
       type: "object",
       properties: {
         workspace_id: { type: "string", format: "uuid" },
         semantic_model_id: { type: "string", format: "uuid" },
-        connection_id: { type: "string", format: "uuid" }
+        connection_id: { type: "string", format: "uuid", description: "Required when binding; omit when unbinding (connectivity_type = 'None')." },
+        connectivity_type: {
+          type: "string",
+          enum: [
+            "ShareableCloud",
+            "PersonalCloud",
+            "OnPremisesGateway",
+            "OnPremisesGatewayPersonal",
+            "VirtualNetworkGateway",
+            "StreamingVirtualNetworkGateway",
+            "Automatic",
+            "None"
+          ]
+        },
+        connection_details: {
+          type: "object",
+          properties: {
+            type: { type: "string", description: "Data source type, e.g. 'SQL', 'Web'." },
+            path: { type: "string", description: "Data source path, e.g. 'server;database'." }
+          },
+          required: ["type", "path"]
+        }
       },
-      required: ["workspace_id", "semantic_model_id", "connection_id"]
+      required: ["workspace_id", "semantic_model_id", "connectivity_type", "connection_details"]
     }
   },
   {
@@ -399,14 +432,33 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return { content: [{ type: "text", text: JSON.stringify(created, null, 2) }] };
       }
 
-      case "bind_semantic_model_connection": {
-        const { workspace_id, semantic_model_id, connection_id } = args;
-        // Correct Fabric item connection bind path
-        const data = await client.fabricFetch(`/workspaces/${workspace_id}/items/${semantic_model_id}/connections/${connection_id}/bind`, {
-          method: "POST",
-          body: {}
-        });
+      case "list_item_connections": {
+        const { workspace_id, item_id } = args;
+        const data = await client.listItemConnections(workspace_id, item_id);
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "bind_semantic_model_connection": {
+        const { workspace_id, semantic_model_id, connection_id, connectivity_type, connection_details } = args;
+        if (connectivity_type !== "None" && !connection_id) {
+          throw new McpError(
+            ErrorCode.InvalidParams,
+            "connection_id is required when connectivity_type is not 'None'."
+          );
+        }
+        const connectionBinding = {
+          connectivityType: connectivity_type,
+          connectionDetails: connection_details
+        };
+        if (connection_id) {
+          connectionBinding.id = connection_id;
+        }
+        const data = await client.bindSemanticModelConnection(
+          workspace_id,
+          semantic_model_id,
+          connectionBinding
+        );
+        return { content: [{ type: "text", text: JSON.stringify({ status: "ok", data }, null, 2) }] };
       }
 
       case "execute_dax_query": {

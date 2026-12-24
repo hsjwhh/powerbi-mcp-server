@@ -63,8 +63,8 @@
 
 行为：
 - 对 Push Dataset，优先调用 `GET /groups/{groupId}/datasets/{datasetId}/tables`
-- 对普通 semantic model，自动回退到 `INFO.VIEW.TABLES()`、`INFO.VIEW.COLUMNS()`、`INFO.VIEW.MEASURES()`
-- 若设置 `POWERBI_USE_SCANNER=true`，可进一步回退到 Admin Scanner API
+- 对普通 semantic model，当返回 400/401/404 时自动回退到 `INFO.VIEW.TABLES()`、`INFO.VIEW.COLUMNS()`、`INFO.VIEW.MEASURES()`
+- 如需使用 Admin Scanner API，请直接调用 `scan_workspace_metadata`
 
 输入：
 
@@ -79,7 +79,7 @@
 
 ```json
 {
-  "source": "push_tables | info_view | scanner",
+  "source": "push_tables | info_view",
   "data": {}
 }
 ```
@@ -112,16 +112,14 @@
     {
       "table": "table",
       "name": "column",
-      "data_type": "Integer",
-      "summarize_by": "Sum"
+      "data_type": "Integer"
     }
   ],
   "measures": [
     {
       "table": "table",
       "name": "measure",
-      "expression": "...",
-      "format_string": "..."
+      "expression": "..."
     }
   ]
 }
@@ -142,7 +140,8 @@
 ```
 
 返回：
-- 原始 Power BI Execute Queries 响应
+- `{ "results": [...], "warnings": [...] }`（无错误/截断时省略 `warnings`）
+- 官方限制：单次查询最多 100,000 行或 1,000,000 个值（先到为准），以及 15MB
 
 ### `export_data`
 
@@ -159,7 +158,7 @@
 ```
 
 返回：
-- CSV 字符串
+- CSV 字符串（若存在查询/截断警告，会在 CSV 前附带 `⚠️ WARNING:` 提示）
 
 ### `refresh_dataset`
 
@@ -170,7 +169,8 @@
 ```json
 {
   "workspace_id": "uuid",
-  "dataset_id": "uuid"
+  "dataset_id": "uuid",
+  "notify_option": "NoNotification | MailOnFailure | MailOnCompletion"
 }
 ```
 
@@ -182,6 +182,9 @@
   "data": null
 }
 ```
+
+说明：
+- Shared 容量下 `notifyOption` 为必填且仅允许传该字段。
 
 ### `get_semantic_model_definition`
 
@@ -237,6 +240,24 @@
 - 目标 workspace 至少 `Contributor`
 - 服务主体具备适当 Fabric API 写权限
 
+### `update_semantic_model`
+
+更新 Fabric semantic model 属性（`displayName` / `description`）。
+
+输入：
+
+```json
+{
+  "workspace_id": "uuid",
+  "semantic_model_id": "uuid",
+  "display_name": "optional new name",
+  "description": "optional description (max 256 chars)"
+}
+```
+
+返回：
+- 官方 Fabric 更新响应
+
 ### `update_semantic_model_definition`
 
 更新 semantic model definition。
@@ -285,16 +306,76 @@
 - 再调用 `create_semantic_model`
 
 返回：
+- 官方 Fabric 创建语义模型响应（直接返回 `create_semantic_model` 的结果）
+
+### `list_item_connections`
+
+列出指定 Fabric item（例如 semantic model）当前绑定的数据连接。
+
+接口：`GET /workspaces/{workspaceId}/items/{itemId}/connections`（自动处理 `continuationUri` 分页）
+
+输入：
 
 ```json
 {
-  "source_workspace_id": "uuid",
-  "source_semantic_model_id": "uuid",
-  "target_workspace_id": "uuid",
-  "new_display_name": "clone name",
-  "created": {}
+  "workspace_id": "uuid",
+  "item_id": "uuid"
 }
 ```
+
+返回：
+- 连接对象数组，包含 `id`、`connectivityType`、`gatewayId`、`connectionDetails` 等字段
+
+### `bind_semantic_model_connection`
+
+将 semantic model 的数据源引用绑定或解绑到 Fabric 数据连接。
+
+接口：`POST /workspaces/{workspaceId}/semanticModels/{semanticModelId}/bindConnection`
+
+输入：
+
+```json
+{
+  "workspace_id": "uuid",
+  "semantic_model_id": "uuid",
+  "connection_id": "uuid (绑定时必填；解绑即 connectivity_type='None' 时省略)",
+  "connectivity_type": "ShareableCloud | PersonalCloud | OnPremisesGateway | OnPremisesGatewayPersonal | VirtualNetworkGateway | StreamingVirtualNetworkGateway | Automatic | None",
+  "connection_details": {
+    "type": "SQL | Web | File | ...",
+    "path": "数据源路径"
+  }
+}
+```
+
+返回：
+
+```json
+{
+  "status": "ok",
+  "data": null
+}
+```
+
+要求：
+- 调用方必须是目标 semantic model 的 owner
+
+### `scan_workspace_metadata`
+
+使用 Power BI Admin Scanner API 深度扫描工作区元数据（含 `datasetExpressions`、`datasourceDetails`、`lineage`）。
+
+输入：
+
+```json
+{
+  "workspace_id": "uuid"
+}
+```
+
+返回：
+- Scanner API 的 `scanResult` 响应
+
+要求：
+- 需要租户管理员权限并启用元数据扫描相关设置
 
 ## Fabric LRO
 

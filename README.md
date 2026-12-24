@@ -22,11 +22,15 @@
 - `describe_dataset`: 返回适合自然语言转 DAX 的紧凑 schema 摘要
 - `get_semantic_model_definition`: 获取 Fabric semantic model definition
 - `create_semantic_model`: 基于 definition 创建 Fabric semantic model
+- `update_semantic_model`: 更新 Fabric semantic model 属性（名称/描述）
 - `update_semantic_model_definition`: 更新 Fabric semantic model definition
 - `clone_semantic_model_to_new`: 基于现有 semantic model definition 克隆出一个新模型
+- `list_item_connections`: 列出 Fabric item（如 semantic model）当前绑定的数据连接
+- `bind_semantic_model_connection`: 将 semantic model 数据源引用绑定或解绑到 Fabric 数据连接
 - `execute_dax_query`: 执行 DAX 查询
 - `refresh_dataset`: 触发数据集刷新
 - `export_data`: 执行 DAX 并返回 CSV
+- `scan_workspace_metadata`: 通过 Admin Scanner API 深度扫描工作区元数据
 
 ## 环境变量
 
@@ -112,6 +116,7 @@ Compose 会从当前 shell 环境或同目录 `.env` 读取变量。发布或共
 - 如果目标是让 AI Agent “创建模型”，最实用的路径通常是先用 `clone_semantic_model_to_new` 复制现有模型，再按需调用 `update_semantic_model_definition` 做定制修改。
 - `get_dataset_metadata` 会优先调用 Push Dataset 的 `GET /groups/{groupId}/datasets/{datasetId}/tables`。
 - 对普通 semantic model，服务会自动回退到 `INFO.VIEW.TABLES/COLUMNS/MEASURES()` 的 DAX 查询方案。
-- 若 `INFO.VIEW` 也不可用，可将 `POWERBI_USE_SCANNER=true` 并确保管理员启用元数据扫描（Admin Scanner API）。
+- 若需通过 Admin Scanner API 获取完整元数据，可显式调用 `scan_workspace_metadata`（需要租户管理员开启相关权限）。
+- `bind_semantic_model_connection` 调用 Fabric `bindConnection` 接口，要求调用方是目标 semantic model 的 owner；可先用 `list_item_connections` 查看当前 `connectionDetails`。
 - 这个 MCP 服务只暴露 Power BI 的原子能力；自然语言理解、DAX 生成和结果解释应由接入的 AI 客户端负责。
 - 不要提交真实 `.env`。如果你曾在本地使用过真实 `client_secret`，发布前建议轮换该密钥。
